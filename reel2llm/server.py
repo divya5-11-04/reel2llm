@@ -71,7 +71,8 @@ def create_app(store: JobStore | None = None) -> Flask:
             "max_upload_mb": config.MAX_UPLOAD_MB,
             "max_duration_sec": config.MAX_DURATION_SEC,
             "model": config.CLAUDE_MODEL,
-            "sections": [{"key": k, "label": l, "hint": h, "default": on} for k, (l, h, on) in SECTIONS.items()],
+            "sections": [{"key": k, "label": l, "hint": h, "default": on} for k, (l, h, on) in SECTIONS.items()
+                         if k != "ocr" or config.OCR_ENABLED],
         }
 
     @app.post("/api/jobs")

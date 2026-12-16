@@ -1,14 +1,21 @@
-# One-click deploy on Render: New → Blueprint → pick this repo.
+# One-click deploy on Render: New -> Blueprint -> pick this repo.
+# Tuned for the FREE plan (512 MB RAM): small speech model, no on-screen text reading,
+# one conversion at a time. For the full app (~620 MB peak), use plan: standard and
+# set WHISPER_MODEL=base, OCR_ENABLED=true, PIPELINE_WORKERS=2.
 services:
   - type: web
     name: reel2llm
     runtime: docker
-    plan: starter          # Whisper needs ~1 GB RAM; the free plan is too small
+    plan: free
     healthCheckPath: /healthz
     envVars:
+      - key: WHISPER_MODEL
+        value: tiny
+      - key: OCR_ENABLED
+        value: "false"
+      - key: PIPELINE_WORKERS
+        value: "1"
       - key: ANTHROPIC_API_KEY
-        sync: false        # set it in the dashboard, or leave empty for bring-your-own-key
+        sync: false        # optional: leave empty and visitors bring their own key
       - key: ASK_RATE_PER_HOUR
         value: "10"
-      - key: WHISPER_MODEL
-        value: base

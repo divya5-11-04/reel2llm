@@ -11,7 +11,7 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 # Bake the speech + OCR models into the image so the first request isn't slow.
-RUN python -c "from faster_whisper import WhisperModel; WhisperModel('base', device='cpu', compute_type='int8')" \
+RUN python -c "from faster_whisper import WhisperModel; [WhisperModel(m, device='cpu', compute_type='int8') for m in ('tiny', 'base')]" \
  && python -c "from rapidocr_onnxruntime import RapidOCR; RapidOCR()"
 
 COPY reel2llm ./reel2llm
@@ -23,4 +23,4 @@ USER app
 EXPOSE 8000
 HEALTHCHECK CMD python -c "import urllib.request,os; urllib.request.urlopen(f'http://127.0.0.1:{os.environ[\"PORT\"]}/healthz')"
 # One process (jobs are tracked in memory), several threads for concurrent requests.
-CMD gunicorn "reel2llm.server:create_app()" -w 1 --threads 8 -b 0.0.0.0:$PORT --timeout 300
+CMD gunicorn "reel2llm.server:create_app()" -w 1 --threads 4 -b 0.0.0.0:$PORT --timeout 300

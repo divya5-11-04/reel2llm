@@ -1,17 +1,19 @@
 <p align="center"><img src="static/icons/icon-192.png" width="88" alt=""></p>
 
 <h1 align="center">Reel2LLM</h1>
-<p align="center"><b>AI can't watch reels. Now it doesn't have to.</b><br>
+<p align="center"><b>Let AI watch some reels too.</b><br>
 Share any Instagram reel, TikTok or YouTube Short and get context that Claude, ChatGPT or Gemini actually understand, or ask Claude about it right in the app.</p>
 
 <p align="center">
-  <a href="#">Live demo</a> ·
+  <a href="https://reel2llm.onrender.com">Live demo</a> ·
   <a href="#phone-share-sheet">Use it from your phone</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#design-decisions">Design decisions</a>
 </p>
 
-<!-- Replace with a 20–30s GIF: share a reel from Instagram → result → answer in Claude -->
+<p align="center"><a href="https://render.com/deploy?repo=https://github.com/divya5-11-04/reel2llm"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render"></a></p>
+
+> **About the live demo:** it runs on Render's free plan (512 MB), so it uses a smaller speech model, skips on-screen text, and sleeps when idle (the first visit takes about a minute to wake). Instagram and YouTube often block downloads from cloud servers, so **upload the video file** if a link fails. Run it locally for the full, fast version.
 <p align="center"><a href="docs/linkedin-short.mp4"><b>▶ Watch the 24-second demo</b></a>: share a reel, Claude opens already filled in, Ctrl+V adds the key frames.</p>
 
 ---
