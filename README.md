@@ -12,7 +12,7 @@ Share any Instagram reel, TikTok or YouTube Short and get context that Claude, C
 </p>
 
 <!-- Replace with a 20–30s GIF: share a reel from Instagram → result → answer in Claude -->
-<p align="center"><img src="docs/demo.gif" width="720" alt="Demo: sharing a reel to Reel2LLM and asking Claude about it"></p>
+<p align="center"><a href="docs/linkedin-short.mp4"><b>▶ Watch the 24-second demo</b></a>: share a reel, Claude opens already filled in, Ctrl+V adds the key frames.</p>
 
 ---
 
