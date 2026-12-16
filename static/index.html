@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reel2LLM: make any reel readable by AI</title>
+<meta name="description" content="Share a reel, TikTok or Short and get a transcript, key frames, on-screen text and a ready-to-paste prompt for Claude, ChatGPT or Gemini.">
+<meta name="theme-color" content="#0e0f13">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/">Reel<span>2LLM</span></a>
+  <div class="top-actions">
+    <button id="installBtn" class="chip" hidden>Install app</button>
+    <button id="settingsBtn" class="chip" aria-label="Settings">Settings</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="hero">
+    <h1>Let AI watch <span class="grad">some reels too</span></h1>
+    <p class="sub">Share any reel, TikTok or Short. Get a transcript, the key frames and on-screen text, packaged so Claude, ChatGPT or Gemini actually understand it. Or just ask Claude right here.</p>
+  </section>
+
+  <section class="card" id="inputCard">
+    <form id="form" autocomplete="off">
+      <div class="url-row">
+        <input id="url" type="url" inputmode="url" placeholder="Paste a reel, TikTok, Short or X video link" aria-label="Video link">
+        <button type="button" id="pasteBtn" class="ghost small">Paste</button>
+      </div>
+      <label id="drop" class="drop">
+        <input id="file" type="file" accept="video/*" hidden>
+        <span id="dropText">…or drop a video file here, or <u>choose one</u></span>
+      </label>
+      <div class="row">
+        <div class="platforms">Instagram · TikTok · YouTube Shorts · X · Facebook · Threads · Reddit</div>
+        <button id="go" type="submit" class="primary">Convert</button>
+      </div>
+      <details id="loginBox" class="login" hidden>
+        <summary>Video needs a login?</summary>
+        <p>Use the session from a browser on this computer where you're signed in (only when running Reel2LLM locally).</p>
+        <select id="browser">
+          <option value="">Don't use a login</option>
+          <option value="chrome">Chrome</option><option value="edge">Edge</option>
+          <option value="firefox">Firefox</option><option value="brave">Brave</option>
+        </select>
+      </details>
+    </form>
+    <div id="progress" class="progress" hidden>
+      <div class="bar"><div id="barFill"></div></div>
+      <div id="stage" class="stage"></div>
+    </div>
+    <div id="error" class="error" role="alert" hidden></div>
+  </section>
+
+  <section id="result" hidden>
+    <div class="meta-line" id="metaLine"></div>
+
+    <fieldset class="include" id="include">
+      <legend>What to pass on <span id="packSize" class="size"></span></legend>
+      <div id="sectionBoxes" class="boxes"></div>
+    </fieldset>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="pack" role="tab">Use in any AI</button>
+      <button class="tab" data-tab="ask" role="tab">Ask Claude here</button>
+      <button class="tab" data-tab="details" role="tab">Transcript &amp; text</button>
+    </nav>
+
+    <div class="panel" data-panel="pack">
+      <div class="open-in">
+        <button class="ai claude" data-open="claude">Open in Claude</button>
+        <button class="ai chatgpt" data-open="chatgpt">Open in ChatGPT</button>
+        <button class="ai gemini" data-open="gemini">Open in Gemini</button>
+      </div>
+      <div class="actions">
+        <button id="copyPack" class="ghost">Copy prompt pack</button>
+        <button id="copyImg" class="ghost">Copy frames image</button>
+        <button id="shareBtn" class="ghost" hidden>Share…</button>
+        <a id="zipLink" class="ghost btn">Download .zip</a>
+      </div>
+      <p class="hint">"Open in…" fills in the prompt and copies the frames image. In the chat, press <kbd>Ctrl</kbd>+<kbd>V</kbd> to add it, then ask your question.</p>
+      <img id="sheet" class="sheet" alt="Key frames from the video, numbered with timestamps">
+      <pre id="md" class="md"></pre>
+    </div>
+
+    <div class="panel" data-panel="ask" hidden>
+      <div class="presets" id="presets">
+        <button class="chip">Summarize this in 3 bullets</button>
+        <button class="chip">List the steps or instructions shown</button>
+        <button class="chip">Fact-check the main claims</button>
+        <button class="chip">Turn it into a recipe / checklist</button>
+        <button class="chip">Why did this go viral?</button>
+      </div>
+      <form id="askForm" class="ask-row">
+        <input id="question" type="text" placeholder="Ask anything about this video…" aria-label="Question">
+        <button class="primary" type="submit" id="askBtn">Ask</button>
+      </form>
+      <div id="answer" class="answer" aria-live="polite"></div>
+    </div>
+
+    <div class="panel" data-panel="details" hidden>
+      <h3>Transcript</h3>
+      <div id="transcript" class="transcript"></div>
+      <h3>Key frames &amp; on-screen text</h3>
+      <div id="frames" class="frames"></div>
+    </div>
+
+    <button id="again" class="ghost again">Convert another video</button>
+  </section>
+
+  <section class="how" id="how">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><b>Fetch.</b> Downloads the video from the link, or takes your upload.</li>
+      <li><b>Listen.</b> Whisper transcribes the speech with timestamps.</li>
+      <li><b>Watch.</b> Scene detection picks the frames where something new appears, not just evenly spaced ones.</li>
+      <li><b>Read.</b> OCR reads captions, recipe steps and slide text from those frames.</li>
+      <li><b>Pack.</b> Everything becomes one Markdown prompt plus one labelled image that any model accepts.</li>
+    </ol>
+    <p class="phone"><b>On your phone:</b> install the app (Android: browser menu → <i>Install app</i>), then in Instagram tap <b>Share → Reel2LLM</b>. On iPhone, use the Shortcut described in the README.</p>
+  </section>
+</main>
+
+<dialog id="settings">
+  <form method="dialog">
+    <h2>Settings</h2>
+    <label>Your Claude API key <small>(optional; stored only in this browser)</small>
+      <input id="apiKey" type="password" placeholder="sk-ant-…" autocomplete="off">
+    </label>
+    <p class="hint" id="keyHint"></p>
+    <div class="row"><button class="ghost" value="cancel">Close</button><button class="primary" id="saveKey" value="save">Save</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status"></div>
+<script src="/app.js" defer></script>
+</body>
+</html>

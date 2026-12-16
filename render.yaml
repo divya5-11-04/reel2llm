@@ -1,0 +1,14 @@
+# One-click deploy on Render: New → Blueprint → pick this repo.
+services:
+  - type: web
+    name: reel2llm
+    runtime: docker
+    plan: starter          # Whisper needs ~1 GB RAM; the free plan is too small
+    healthCheckPath: /healthz
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false        # set it in the dashboard, or leave empty for bring-your-own-key
+      - key: ASK_RATE_PER_HOUR
+        value: "10"
+      - key: WHISPER_MODEL
+        value: base
