@@ -135,7 +135,8 @@ def client(tmp_path, monkeypatch):
     monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
     from reel2llm.jobs import JobStore
     from reel2llm.server import create_app
-    app = create_app(JobStore(root=tmp_path, workers=1))
+    from reel2llm.stats import Stats
+    app = create_app(JobStore(root=tmp_path, workers=1), stats=Stats(tmp_path / "stats.json"))
     return app.test_client()
 
 
@@ -249,3 +250,39 @@ def test_same_link_reuses_job(tmp_path):
     assert store.find_url("https://www.instagram.com/reel/ABC/?igsh=1") is job
     job.status = "error"
     assert store.find_url("https://instagram.com/reel/ABC") is None
+
+
+def test_stats_counts_by_source(tmp_path):
+    from reel2llm.stats import Stats, clean_ref
+    st = Stats(tmp_path / "s.json")
+    assert st.record("installed", "LinkedIn") and st.record("installed", "linkedin") and st.record("installed", None)
+    assert not st.record("hack", "x")  # unknown events are ignored
+    s = st.summary()
+    assert s["totals"]["installed"] == 3 and s["by_source"]["installed"] == {"linkedin": 2, "direct": 1}
+    assert Stats(tmp_path / "s.json").summary()["totals"]["installed"] == 3  # saved to disk
+    assert clean_ref("<script>") == "script" and clean_ref("") == "direct"
+
+
+def test_event_endpoint_and_private_stats(client, monkeypatch):
+    from reel2llm import config
+    for _ in range(3):
+        assert client.post("/api/event", json={"event": "install_page", "ref": "linkedin"}).status_code == 204
+    page = client.get("/stats", environ_base={"REMOTE_ADDR": "127.0.0.1"})
+    assert page.status_code == 200 and b"linkedin" in page.data
+    assert client.get("/stats", environ_base={"REMOTE_ADDR": "8.8.8.8"}).status_code == 404  # not public
+    monkeypatch.setattr(config, "STATS_TOKEN", "s3cret")
+    assert client.get("/stats?token=nope").status_code == 404
+    j = client.get("/stats?token=s3cret&format=json").get_json()
+    assert j["totals"]["install_page"] == 3
+
+
+def test_event_rate_limit(client):
+    for _ in range(40):
+        client.post("/api/event", json={"event": "installed", "ref": "x"})
+    j = client.get("/stats?format=json", environ_base={"REMOTE_ADDR": "127.0.0.1"}).get_json()
+    assert j["totals"]["installed"] == 30  # one visitor can't inflate the count
+
+
+def test_install_page(client):
+    r = client.get("/install?ref=linkedin")
+    assert r.status_code == 200 and b"Install Reel2LLM" in r.data

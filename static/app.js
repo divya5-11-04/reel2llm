@@ -4,6 +4,20 @@ const state = { file: null, job: null, result: null, cfg: {}, pack: "" };
 const SECTIONS_STORE = "reel2llm.sections";
 const KEY_STORE = "reel2llm.apiKey";
 
+// ------------------------------------------------------------------ usage counts (anonymous)
+// Only an event name and where the visitor came from (?ref=linkedin), never who they are.
+const REF = (new URLSearchParams(location.search).get("ref") || localStorage.getItem("r2l_ref") || "direct")
+  .toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 32) || "direct";
+localStorage.setItem("r2l_ref", REF);
+function track(event) {
+  try { navigator.sendBeacon("/api/event", new Blob([JSON.stringify({ event, ref: REF })], { type: "application/json" })); } catch {}
+}
+if (!sessionStorage.getItem("r2l_visit")) { sessionStorage.setItem("r2l_visit", "1"); track("visit"); }
+// First launch from the home screen / app list. iPhones never fire "appinstalled", so this is how they're counted.
+const IS_APP = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+if (IS_APP && !localStorage.getItem("r2l_app_opened")) { localStorage.setItem("r2l_app_opened", "1"); track("first_app_open"); }
+window.addEventListener("appinstalled", () => track("installed"));
+
 // ------------------------------------------------------------------ boot
 (async function init() {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -69,6 +83,7 @@ async function start() {
     const r = await fetch("/api/jobs", { method: "POST", body: fd });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || "Couldn't start.");
+    state.started = j.id;
     resume(j.id);
   } catch (err) { fail(err.message); }
 }
@@ -85,7 +100,7 @@ async function resume(id) {
       j = await r.json();
     } catch { await sleep(1500); continue; }
     setProgress(j.percent, j.stage);
-    if (j.status === "done") return show(j.result);
+    if (j.status === "done") { if (state.started === id) track("convert"); return show(j.result); }
     if (j.status === "error") { history.replaceState(null, "", "/"); return fail(j.error); }
     await sleep(900);
   }

@@ -33,3 +33,7 @@ YTDLP_COOKIES_FILE = os.getenv("YTDLP_COOKIES_FILE")                # Netscape c
 CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-opus-5-5")
 ALLOW_USER_API_KEYS = _bool("ALLOW_USER_API_KEYS", True)            # visitors may bring their own key
 ASK_RATE_PER_HOUR = int(os.getenv("ASK_RATE_PER_HOUR", "20"))       # per IP, when the server key is used
+
+# Usage stats (/stats). Without STATS_TOKEN the page only opens from this computer.
+STATS_TOKEN = os.getenv("STATS_TOKEN", "")
+GOATCOUNTER_CODE = os.getenv("GOATCOUNTER_CODE", "")                # e.g. "reel2llm" for reel2llm.goatcounter.com

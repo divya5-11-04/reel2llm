@@ -118,6 +118,19 @@ Give it **at least 1 GB RAM** for Whisper. Instagram often blocks downloads from
 
 `result.json` is structured (`meta`, `transcript[]`, `frames[]` with OCR text), so other tools and agents can use Reel2LLM as a building block.
 
+## Install link and usage stats
+
+Share **`/install?ref=<where>`**, for example `https://reel2llm.onrender.com/install?ref=linkedin`. It opens a page with a one-tap install button (Chrome, Edge, Android) or step-by-step instructions (iPhone), and counts, per `ref`:
+
+| Event | Meaning |
+|---|---|
+| Opened the install link | Someone opened your link |
+| Installed the app | The browser confirmed an install (Chrome, Edge, Android) |
+| Opened the installed app | First launch from the home screen or app list. iPhones never report installs, so this is how they're counted |
+| Visited the app / Converted a video | Use of the app itself |
+
+See them at **`/stats?token=<STATS_TOKEN>`** (on your own computer, plain `/stats` works). Counts are anonymous: an event name and the `ref`, no names, IPs or cookies, and one visitor can add at most 30 events an hour. On Render's free plan, a restart resets the counts, because there's no disk; set `GOATCOUNTER_CODE` to a free [GoatCounter](https://www.goatcounter.com) site to keep them for good.
+
 ## Configuration
 
 All settings are environment variables. See [`.env.example`](.env.example). The main ones: `ANTHROPIC_API_KEY`, `WHISPER_MODEL` (`tiny`…`medium`), `MAX_FRAMES`, `MAX_DURATION_SEC`, `OCR_ENABLED`, `ASK_RATE_PER_HOUR`.

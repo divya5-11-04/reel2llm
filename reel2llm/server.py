@@ -1,6 +1,8 @@
 """HTTP API + static web app."""
 from __future__ import annotations
 
+import hmac
+import html
 import io
 import logging
 import re
@@ -16,6 +18,7 @@ from flask import Flask, Response, abort, jsonify, redirect, request, send_file,
 from . import __version__, config, pipeline
 from .ask import AskError, has_server_key, stream_answer
 from .jobs import JobStore
+from .stats import EVENTS, Stats
 from .pipeline import DEFAULT_SECTIONS, SECTIONS, Frame, build_markdown, extract_url
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
@@ -25,7 +28,7 @@ BROWSERS = {"chrome", "edge", "firefox", "brave", "safari", "opera"}
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
 
-def create_app(store: JobStore | None = None) -> Flask:
+def create_app(store: JobStore | None = None, stats: Stats | None = None) -> Flask:
     app = Flask(__name__, static_folder=None)
     app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_MB * 1024 * 1024
     jobs = store or JobStore()
@@ -33,12 +36,41 @@ def create_app(store: JobStore | None = None) -> Flask:
         threading.Thread(target=pipeline.warm_up, daemon=True).start()
     ask_log: dict[str, deque] = defaultdict(deque)
     ask_lock = threading.Lock()
+    stats = stats or Stats()
+    event_log: dict[str, deque] = defaultdict(deque)
 
     # ------------------------------------------------------------ pages
 
     @app.get("/")
     def index():
         return send_from_directory(STATIC, "index.html")
+
+    @app.get("/install")
+    def install_page():
+        """The link to share: /install?ref=linkedin. Install button + per-device steps."""
+        return send_from_directory(STATIC, "install.html")
+
+    @app.get("/stats")
+    def stats_page():
+        if config.STATS_TOKEN:
+            if not hmac.compare_digest(request.args.get("token", ""), config.STATS_TOKEN):
+                abort(404)
+        elif request.remote_addr not in {"127.0.0.1", "::1"}:
+            abort(404)  # no token set: only viewable on the machine running the server
+        s = stats.summary()
+        if request.args.get("format") == "json":
+            return s
+        refs = sorted({r for c in s["by_source"].values() for r in c})
+        head = "".join(f"<th>{html.escape(r)}</th>" for r in refs)
+        rows = "".join(
+            f"<tr><td>{html.escape(s['labels'][e])}</td><td><b>{s['totals'][e]}</b></td>"
+            + "".join(f"<td>{s['by_source'][e].get(r, 0)}</td>" for r in refs) + "</tr>" for e in EVENTS)
+        return (f"<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
+                f"<title>Reel2LLM stats</title><style>body{{font:15px system-ui;background:#0e0f13;color:#eee;"
+                f"padding:24px}}table{{border-collapse:collapse}}td,th{{padding:8px 14px;border-bottom:1px solid #333;"
+                f"text-align:left}}th{{color:#aaa;font-weight:600}}</style><h2>Reel2LLM usage</h2>"
+                f"<p style=color:#999>Counting since {html.escape(s['since'] or '?')}. Columns are where people came "
+                f"from (the ?ref= in your link).</p><table><tr><th>Event</th><th>Total</th>{head}</tr>{rows}</table>")
 
     @app.get("/share")
     def share():
@@ -60,6 +92,21 @@ def create_app(store: JobStore | None = None) -> Flask:
         return {"ok": True, "version": __version__}
 
     # ------------------------------------------------------------ API
+
+    @app.post("/api/event")
+    def event():
+        body = request.get_json(silent=True) or {}
+        ip = request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[0].strip()
+        now = time.time()
+        with ask_lock:  # max 30 events per visitor per hour, so nobody can inflate the counts
+            q = event_log[ip]
+            while q and q[0] < now - 3600:
+                q.popleft()
+            if len(q) >= 30:
+                return "", 204
+            q.append(now)
+        stats.record(str(body.get("event", "")), str(body.get("ref", "")))
+        return "", 204
 
     @app.get("/api/config")
     def api_config():

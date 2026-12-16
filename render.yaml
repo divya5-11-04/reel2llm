@@ -17,5 +17,9 @@ services:
         value: "1"
       - key: ANTHROPIC_API_KEY
         sync: false        # optional: leave empty and visitors bring their own key
+      - key: STATS_TOKEN
+        generateValue: true  # your private password for /stats?token=... (see it in the Environment tab)
+      - key: GOATCOUNTER_CODE
+        sync: false        # optional: keeps counts across restarts (free plan has no disk)
       - key: ASK_RATE_PER_HOUR
         value: "10"

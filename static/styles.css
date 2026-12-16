@@ -115,3 +115,6 @@ dialog small { color: var(--dim); }
 .box:has(input:disabled) { opacity: .45; cursor: default; }
 .box input { accent-color: var(--a2); margin: 0; }
 .sheet.off { display: none; }
+
+/* Elements marked hidden must stay hidden, even when a rule above gives them a display value */
+[hidden] { display: none !important; }

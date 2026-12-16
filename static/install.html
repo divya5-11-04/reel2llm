@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Install Reel2LLM: let AI watch some reels too</title>
+<meta name="description" content="Install Reel2LLM, then share any reel to it and ask Claude or ChatGPT about it.">
+<meta property="og:title" content="Reel2LLM: let AI watch some reels too">
+<meta property="og:description" content="Share any reel, TikTok or Short. Claude or ChatGPT gets the transcript, key frames and on-screen text.">
+<meta property="og:image" content="/icons/icon-512.png">
+<meta name="theme-color" content="#0e0f13">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/styles.css">
+<style>
+  .install { max-width: 520px; margin: 0 auto; text-align: center; }
+  .install img { width: 96px; height: 96px; border-radius: 22px; margin-top: 34px; }
+  .install h1 { font-size: clamp(30px, 7vw, 42px); line-height: 1.1; letter-spacing: -1px; margin: 18px 0 10px; }
+  .install .primary { font-size: 18px; padding: 15px 30px; margin: 10px 0 6px; }
+  .steps { text-align: left; margin: 18px 0; }
+  .steps ol { margin: 8px 0 0; padding-left: 22px; line-height: 1.9; }
+  .steps b { color: var(--text); }
+  .done { color: #5be39a; font-weight: 600; }
+  .alt { color: var(--dim); font-size: 14px; }
+  .alt a { color: var(--text); }
+</style>
+</head>
+<body>
+<main class="install">
+  <img src="/icons/icon-192.png" alt="">
+  <h1>Let AI watch <span class="grad">some reels too</span></h1>
+  <p class="sub" style="margin:0 auto 18px">Share any reel, TikTok or Short to Reel2LLM, and Claude or ChatGPT gets the transcript, key frames and on-screen text.</p>
+
+  <button id="installBtn" class="primary" hidden>Install Reel2LLM</button>
+  <p id="installed" class="done" hidden>Installed! Find Reel2LLM in your apps, or in the Share menu.</p>
+
+  <div id="steps" class="card steps" hidden></div>
+
+  <p class="alt">Don't want to install? <a id="openApp" href="/">Use it in your browser</a></p>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  // Where the visitor came from (?ref=linkedin). Kept so a later install is credited to the same link.
+  const ref = (new URLSearchParams(location.search).get("ref") || localStorage.getItem("r2l_ref") || "direct")
+    .toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 32) || "direct";
+  localStorage.setItem("r2l_ref", ref);
+  $("openApp").href = "/?ref=" + encodeURIComponent(ref);
+  const send = event => navigator.sendBeacon?.("/api/event", new Blob([JSON.stringify({ event, ref })], { type: "application/json" }));
+  if (!sessionStorage.getItem("r2l_install_page")) { sessionStorage.setItem("r2l_install_page", "1"); send("install_page"); }
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (ua.includes("Mac") && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+
+  const STEPS = ios
+    ? `<b>On iPhone / iPad (Safari):</b><ol><li>Tap the <b>Share</b> button at the bottom of Safari</li><li>Scroll and tap <b>Add to Home Screen</b></li><li>Tap <b>Add</b>. Reel2LLM is now on your home screen</li></ol>`
+    : android
+    ? `<b>On Android (Chrome):</b><ol><li>Tap the <b>⋮</b> menu at the top right</li><li>Tap <b>Install app</b> (or <b>Add to Home screen</b>)</li><li>Now in Instagram, tap <b>Share → Reel2LLM</b></li></ol>`
+    : `<b>On a computer (Chrome or Edge):</b><ol><li>Click the <b>install</b> icon at the right of the address bar<br>(or menu <b>⋯ → Apps → Install this site as an app</b>)</li><li>Click <b>Install</b>. In Edge it also appears in the Windows <b>Share</b> menu</li></ol>`;
+
+  if (standalone) { $("installed").hidden = false; return; }
+  $("steps").innerHTML = STEPS; $("steps").hidden = false;
+
+  let prompt;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); prompt = e;
+    $("installBtn").hidden = false; $("steps").hidden = true;  // one-tap install available: no steps needed
+  });
+  $("installBtn").onclick = async () => {
+    if (!prompt) return;
+    prompt.prompt();
+    const { outcome } = await prompt.userChoice;
+    if (outcome !== "accepted") return;
+    $("installBtn").hidden = true;
+  };
+  window.addEventListener("appinstalled", () => {
+    $("installBtn").hidden = true; $("steps").hidden = true; $("installed").hidden = false;
+    send("installed");
+  });
+})();
+</script>
+</body>
+</html>
